@@ -1,0 +1,764 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "CodonWeft",
+  "category": "genecalling",
+  "source": {
+    "files": [
+      "build.sh",
+      "caller.cpp",
+      "devtools/check.py",
+      "devtools/evaluate.py",
+      "devtools/fit_parameters.py",
+      "devtools/fragment.py",
+      "devtools/invariants.py",
+      "devtools/mixedcode.py",
+      "devtools/mosaic.py",
+      "devtools/performance.py",
+      "devtools/stress.py",
+      "devtools/synthetic.py",
+      "make_prior.py",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "contigs",
+      "label": "Contigs",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "groups",
+      "title": "Group contigs by GC",
+      "detail": "Load FASTA and priors; use 7 GC bins if fragmented or GC-diverse, else 1; merge bins <30 kb where possible.",
+      "methods": [
+        "model_training/model_choice/gc_content_selection"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "contigs"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            11,
+            11
+          ],
+          "snippet": "exec \"$HERE/caller\" \"$1\" \"$2\" \"$3\" \"$HERE/prior.txt\" \"$HERE/codon_prior.txt\""
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            562,
+            566
+          ],
+          "snippet": "for(auto&row:prior)for(double&x:row)if(!(pf>>x))x=1;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            564,
+            567
+          ],
+          "snippet": "auto seqs=readfasta(argv[1]);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            83,
+            92
+          ],
+          "snippet": "q.gc=n?double(gc)/n:.5;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            615,
+            619
+          ],
+          "snippet": "bool fragmented=seqs.size()>20&&maxlen<100000&&total>300000;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            616,
+            619
+          ],
+          "snippet": "bool diverse_contigs=seqs.size()>1&&total-maxlen>30000&&maxgc-mingc>.07;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            619,
+            629
+          ],
+          "snippet": "q.bin=mixed?clamp(int((q.gc-.2)/.08),0,bins-1):0;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            625,
+            629
+          ],
+          "snippet": "for(auto&q:seqs)if(sizes[q.bin]<30000) {"
+        }
+      ]
+    },
+    {
+      "id": "stops",
+      "title": "Choose stop codons",
+      "detail": "Test TGA/TAG sense using long ORFs; require 3 fit rounds and gain >max(50, 2 % of |standard score|).",
+      "methods": [
+        "genetic_code_and_errors/translation_table_choice/score_selected_table"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            47,
+            48
+          ],
+          "snippet": "return c==48 || (c==50&&code!=2) || (c==56&&code!=1);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            510,
+            525
+          ],
+          "snippet": "if(nt>=20000&&ratio1>1.55&&ratio1>ratio2*1.25)code=1;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            534,
+            545
+          ],
+          "snippet": "for(int iter=0;iter<3;iter++) {"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            553,
+            553
+          ],
+          "snippet": "return objectives[proposed]>objectives[0]+max(50.0,abs(objectives[0])*.02)?proposed:0;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            632,
+            637
+          ],
+          "snippet": "else for(int b=0;b<bins;b++)codes[b]=refinecode(seqs,b,detectcode(seqs,b));"
+        }
+      ]
+    },
+    {
+      "id": "candidates",
+      "title": "Enumerate candidate intervals",
+      "detail": "Scan six frames for ORFs ≥75 nt, including partial ends; retain TAG-stop variants when TAG is sense.",
+      "methods": [
+        "candidate_generation/orf_enumeration/six_frame_orf_scan",
+        "candidate_generation/sequence_edges/partial_genes_at_sequence_edges"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            99,
+            106
+          ],
+          "snippet": "for(int st=0;st<2;st++) {"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            101,
+            121
+          ],
+          "snippet": "for(int f=0;f<3;f++) {"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            126,
+            138
+          ],
+          "snippet": "int e=n-(n-f)%3;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            643,
+            650
+          ],
+          "snippet": "orfg[k]=orfs(seqs[k],codes[seqs[k].bin],75);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            645,
+            649
+          ],
+          "snippet": "for(auto&z:weak)if(!z.open&&codon(seqs[k].s[z.st],z.stop)==50) {"
+        }
+      ]
+    },
+    {
+      "id": "coding",
+      "title": "Score coding sequence",
+      "detail": "Sum three-phase Markov log odds with 2–5-base contexts versus an order-2 background; seed from priors.",
+      "methods": [
+        "coding_model/markov_chain_models/interpolated_markov_model"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            318,
+            321
+          ],
+          "snippet": "for(int b=0;b<4;b++)m.bg[x*4+b]=(bgcount[x*4+b]+1)/t;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            354,
+            367
+          ],
+          "snippet": "p=(co+smooth*p)/(to+smooth);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            414,
+            416
+          ],
+          "snippet": "double v=nv>=6?m.logp[(p-f+3)%3][w]:0;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            439,
+            444
+          ],
+          "snippet": "double raw=P[e]-P[min(e,a+5)];"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            641,
+            641
+          ],
+          "snippet": "for(int b=0;b<bins;b++)models[b]=fit(seqs,b,g,sel,codes[b],true);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            655,
+            659
+          ],
+          "snippet": "g[k]=scoregenes(seqs[k],orfg[k],models[seqs[k].bin],iter==0);"
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "title": "Rescore atypical segments",
+      "detail": "After seeding, use GC-grid order-2 log odds if >0.025/nt; subtract 20 and keep the larger coding score.",
+      "methods": [
+        "coding_model/markov_chain_models/fixed_order_periodic_markov"
+      ],
+      "condition": "If ORF/bin GC gap >0.05",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            41,
+            41
+          ],
+          "snippet": "static double weakpenalty=15, startlearn=1, rescuepenalty=20;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            325,
+            332
+          ],
+          "snippet": "double target=.15+.025*gi;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            426,
+            434
+          ],
+          "snippet": "if(abs(gc-m.gc)>.05){"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            430,
+            434
+          ],
+          "snippet": "int gi=clamp(int(lround((gc-.15)/.025)),0,28);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            445,
+            447
+          ],
+          "snippet": "if(localraw>.025*(e-a))raw=max(raw,localraw-rescuepenalty);"
+        }
+      ]
+    },
+    {
+      "id": "initiation",
+      "title": "Score translation initiation",
+      "detail": "Add start-type, learned frequency and upstream motif scores; partial starts score 0; seed ignores initiation.",
+      "methods": [
+        "translation_initiation/start_codon_model/start_codon_type_weights"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            293,
+            316
+          ],
+          "snippet": "for(int j=0;j<3;j++)m.startAdjust[j]=log((starts[j]/startsum)/sf[j]);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            376,
+            392
+          ],
+          "snippet": "for(int gap=4;gap<=14;gap++) {"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            449,
+            451
+          ],
+          "snippet": "double start=partial?0:(typ==0?1.4:typ==1?.0:-.5)+rbsmult*q.rbsc[g.st][a]+(partial?0:startlearn*m.startAdjust[typ]);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            451,
+            451
+          ],
+          "snippet": "if(seed)score=raw+len*.018-7.0-(g.weak?weakpenalty:0);"
+        }
+      ]
+    },
+    {
+      "id": "rank",
+      "title": "Rank candidate starts",
+      "detail": "Rank coding + length + start scores; keep ≤4 starts/ORF, ≥18 nt apart and ≥90 nt long unless partial.",
+      "methods": [
+        "coding_model/orf_length_statistics/orf_length_distribution"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            39,
+            41
+          ],
+          "snippet": "static int overlaplimit=60, minimumlength=90;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            450,
+            451
+          ],
+          "snippet": "double score=raw+len*lengthbonus+start-penalty-(g.weak?weakpenalty:0);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            451,
+            451
+          ],
+          "snippet": "if(seed)score=raw+len*.018-7.0-(g.weak?weakpenalty:0);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            458,
+            459
+          ],
+          "snippet": "if(len<minimumlength&&!partial)continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            462,
+            473
+          ],
+          "snippet": "for(int a:loc)if(abs(a-z.a)<18)near=true;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            471,
+            473
+          ],
+          "snippet": "if(++count>=4)break;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            581,
+            591
+          ],
+          "snippet": "lengthbonus=.035;"
+        }
+      ]
+    },
+    {
+      "id": "select",
+      "title": "Select a gene chain",
+      "detail": "Use interval dynamic programming with overlap penalties and, for inputs ≥250,000 nt, spacing bonuses.",
+      "methods": [
+        "gene_selection/global_optimisation/orf_chain_dynamic_programming",
+        "gene_selection/neighbour_terms/adjacent_gene_spacing_terms"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            157,
+            159
+          ],
+          "snippet": "return right[a]!=right[b]?right[a]<right[b]:left[a]<left[b];"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            166,
+            174
+          ],
+          "snippet": "double val=j>=0?pref[j]:0;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            173,
+            187
+          ],
+          "snippet": "double z=dp[u]-penalty+bonus;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            187,
+            188
+          ],
+          "snippet": "dp[t]=val+g[i].score;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            202,
+            209
+          ],
+          "snippet": "sel.push_back(order[t]);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            581,
+            591
+          ],
+          "snippet": "if(total<250000) {"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            658,
+            659
+          ],
+          "snippet": "sel[k]=chain(g[k],seqs[k].s[0].size());"
+        }
+      ]
+    },
+    {
+      "id": "refit",
+      "title": "Refit from selected genes",
+      "detail": "Stop from round 3 if calls repeat; otherwise refit phase-specific coding counts and start frequencies.",
+      "methods": [
+        "model_training/self_training_on_input/iterative_reestimation"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            289,
+            310
+          ],
+          "snippet": "for(int ix:selected[k]) {"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            293,
+            294
+          ],
+          "snippet": "if(!g.partial&&typ>=0)starts[typ]++;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            303,
+            308
+          ],
+          "snippet": "cnt[ph][word]++;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            654,
+            655
+          ],
+          "snippet": "int iters=getenv(\"GC_ITERS\")?max(1,atoi(getenv(\"GC_ITERS\"))):8;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            661,
+            669
+          ],
+          "snippet": "if(iter>=2&&signature==previous_signature)break;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            669,
+            669
+          ],
+          "snippet": "for(int b=0;b<bins;b++)models[b]=fit(seqs,b,g,sel,codes[b]);"
+        }
+      ]
+    },
+    {
+      "id": "antisense",
+      "title": "Penalize antisense calls",
+      "detail": "Subtract 12 from weak calls <300 nt near a dominant opposite strand; rerun selection if scores change.",
+      "methods": [],
+      "condition": "If input <250,000 nt",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            485,
+            485
+          ],
+          "snippet": "if(len>=300||z.raw>=15||z.partial||q.rbsc[z.st][z.a]>=2)continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            491,
+            500
+          ],
+          "snippet": "if(other>1500&&other>10*(same+1)) {"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            499,
+            504
+          ],
+          "snippet": "return changed?chain(g,n):selected;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            671,
+            672
+          ],
+          "snippet": "if(total<250000&&(!getenv(\"GC_SHADOW\")||atoi(getenv(\"GC_SHADOW\"))!=0)) {"
+        }
+      ]
+    },
+    {
+      "id": "recover",
+      "title": "Recover a missing closed call",
+      "detail": "Force the best closed call; else allow open calls, or synthesize a whole-codon interval on a contig ≥3 nt.",
+      "methods": [],
+      "condition": "If no closed call is selected",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            674,
+            685
+          ],
+          "snippet": "for(int k=0;k<(int)seqs.size();k++)for(int ix:sel[k])closed+=!g[k][ix].open;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            680,
+            685
+          ],
+          "snippet": "if(bestk>=0)sel[bestk].push_back(besti);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            687,
+            696
+          ],
+          "snippet": "output_open=true;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            698,
+            707
+          ],
+          "snippet": "z.b=seqs[k].s[0].size()/3*3;"
+        }
+      ]
+    },
+    {
+      "id": "output",
+      "title": "Filter and write gene calls",
+      "detail": "Write sorted, 1-based GFF3 CDS rows; closed calls include stops; open calls need the fallback.",
+      "methods": [],
+      "condition": null,
+      "drops": "unselected calls",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            724,
+            724
+          ],
+          "snippet": "ofstream out(argv[2]);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            731,
+            736
+          ],
+          "snippet": "return coords(a,q.s[0].size())<coords(b,q.s[0].size());"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            735,
+            738
+          ],
+          "snippet": "if(z.open&&!output_open)continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            738,
+            738
+          ],
+          "snippet": "out<<q.name<<\"\\tgenecaller\\tCDS\\t\"<<p.first+1<<'\\t'<<p.second<<'\\t'<<z.score<<'\\t'<<(z.st?'-':'+')<<\"\\t0\\tID=gene\"<<++id"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "groups"
+    ],
+    [
+      "stops"
+    ],
+    [
+      "candidates"
+    ],
+    [
+      "coding"
+    ],
+    [
+      "local"
+    ],
+    [
+      "initiation"
+    ],
+    [
+      "rank"
+    ],
+    [
+      "select"
+    ],
+    [
+      "refit"
+    ],
+    [
+      "antisense"
+    ],
+    [
+      "recover"
+    ],
+    [
+      "output"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 3,
+      "last_row": 8,
+      "label": "Up to 8 score/select/refit rounds"
+    }
+  ],
+  "bypass": [],
+  "outputs": [
+    {
+      "id": "genes",
+      "label": "Gene calls",
+      "format": "GFF3"
+    }
+  ]
+}

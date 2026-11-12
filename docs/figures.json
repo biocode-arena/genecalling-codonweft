@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Group contigs by GC",
+    "Choose stop codons",
+    "Enumerate candidate intervals",
+    "Score coding sequence",
+    "Rescore atypical segments",
+    "Score translation initiation",
+    "Rank candidate starts",
+    "Select a gene chain",
+    "Refit from selected genes",
+    "Penalize antisense calls",
+    "Recover a missing closed call",
+    "Filter and write gene calls"
+  ],
+  "tool": "CodonWeft",
+  "category": "genecalling",
+  "ontology_task": "genecalling",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 34,
+  "tool_method_count": 11,
+  "ontology_outside_count": 0,
+  "ontology_alt": "CodonWeft ranks 5 of 20 in genecalling (Combined 86.1, SOTA baseline 83.4). It uses 11 ontology methods; 0 are outside the reference library."
+}
