@@ -22,13 +22,12 @@ Rank 5 of 20 in the genecalling Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How CodonWeft works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-The caller lists stop-to-stop ORFs in all six frames with ATG, GTG and TTG starts and scores every start option.
-The coding score is a log ratio between a phase-specific context model of order five, backed off to shorter contexts, and an order-two background counted from both input strands.
-Small numeric priors fitted on development data, tilted to the input GC content, supply pseudocounts, and up to eight passes refit the model on the selected genes.
-Start scores combine codon type, learned start frequencies and a scan for purine-rich motifs upstream.
-A weighted interval dynamic program picks compatible genes on both strands, charges overlaps beyond four bases, and gives a small bonus to close same-strand neighbors.
-Mixed or fragmented input splits into seven GC bins.
-TGA-sense and TAG-sense stop models are tried, and one is kept only when the selected-gene score beats the standard model by more than 50 units or 2%, whichever is larger.
+- Enumerates stop-to-stop ORFs in all six frames with ATG, GTG and TTG starts
+- Scores coding against an order-two background using an order-five phase-specific model backed off to shorter contexts
+- Refits on selected genes for up to eight passes using priors fitted on development data and adjusted to input GC content
+- Scores starts using codon type, learned start frequencies and upstream purine-rich motifs
+- Selects compatible genes by weighted interval dynamic programming, penalizing overlaps beyond four bases
+- Keeps TGA-sense or TAG-sense models only if gene scores beat the standard model by more than 50 units and 2%
 
 ## Design compared with established tools
 

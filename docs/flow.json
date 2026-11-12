@@ -115,7 +115,7 @@
     {
       "id": "stops",
       "title": "Choose stop codons",
-      "detail": "Test TGA/TAG sense using long ORFs; require 3 fit rounds and gain >max(50, 2 % of |standard score|).",
+      "detail": "Test TGA/TAG sense using long ORFs; require 3 fit rounds and score gain >max(50, 2 % of |standard score|).",
       "methods": [
         "genetic_code_and_errors/translation_table_choice/score_selected_table"
       ],

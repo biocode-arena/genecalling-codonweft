@@ -33,8 +33,8 @@
 <rect x="16" y="249" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
 <text x="28" y="268.96" font-size="11" fill="#56657a" font-weight="600">Genetic code and errors</text>
 <text x="28" y="291.04" font-size="14" fill="#202c3a" font-weight="600">Choose stop codons</text>
-<text x="28" y="311.32" font-size="12" fill="#56657a">Test TGA/TAG sense using long ORFs; require 3 fit rounds and gain</text>
-<text x="28" y="326.32" font-size="12" fill="#56657a">&gt;max(50, 2 % of |standard score|).</text>
+<text x="28" y="311.32" font-size="12" fill="#56657a">Test TGA/TAG sense using long ORFs; require 3 fit rounds and score</text>
+<text x="28" y="326.32" font-size="12" fill="#56657a">gain &gt;max(50, 2 % of |standard score|).</text>
 </g>
 <g data-stage="candidates">
 <rect x="16" y="362" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
